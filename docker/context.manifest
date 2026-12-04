@@ -39,6 +39,8 @@ docker/c0_preflight.py
 docker/compose.c0.yml
 docker/context.manifest
 docker/entrypoint.sh
+docker/requirements-c0-case1-20261204.txt
+docker/requirements-c0-case1-20261204.txt.sha256
 docker/requirements-c0-case1.txt
 docker/requirements-c0-case1.txt.sha256
 docker/requirements-c0-dashboard-extra.txt
@@ -72,6 +74,7 @@ lab/market_data.py
 lab/model_registry.py
 lab/news_feeds.py
 lab/paper/__init__.py
+lab/paper/alerts.py
 lab/paper/broker.py
 lab/paper/canonical_bridge.py
 lab/paper/config.py
@@ -164,4 +167,12 @@ src/tradingview_mcp/core/services/yahoo_finance_service.py
 src/tradingview_mcp/core/types.py
 src/tradingview_mcp/core/utils/validators.py
 src/tradingview_mcp/server.py
+src/tradingview_screener/LICENSE
+src/tradingview_screener/VENDORED.md
+src/tradingview_screener/__init__.py
+src/tradingview_screener/column.py
+src/tradingview_screener/models.py
+src/tradingview_screener/py.typed
+src/tradingview_screener/query.py
+src/tradingview_screener/util.py
 uv.lock

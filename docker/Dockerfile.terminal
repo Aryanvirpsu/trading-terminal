@@ -49,10 +49,10 @@ WORKDIR /app
 
 # ── deps: exactly the C0 dependency freeze, --no-deps, nothing more ─────────────────
 FROM base AS deps
-COPY docker/requirements-c0-case1.txt docker/requirements-c0-case1.txt.sha256 /tmp/req/
+COPY docker/requirements-c0-case1-20261204.txt docker/requirements-c0-case1-20261204.txt.sha256 /tmp/req/
 RUN cd /tmp/req \
-    && sha256sum -c requirements-c0-case1.txt.sha256 \
-    && pip install --no-deps -r requirements-c0-case1.txt \
+    && sha256sum -c requirements-c0-case1-20261204.txt.sha256 \
+    && pip install --no-deps -r requirements-c0-case1-20261204.txt \
     && cd / && rm -rf /tmp/req
 
 # ── app: the repo layout the sys.path hacks require, plus the editable install ──────

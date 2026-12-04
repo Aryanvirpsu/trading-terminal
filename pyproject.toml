@@ -25,12 +25,9 @@ dependencies = [
   # failure). See dashboard/research.py's price_history() docstring for the
   # Finnhub secondary this gap is paired with.
   "yfinance>=1.7.0",
-  # Pinned to ==3.0.0 on purpose. 3.2.0 makes a bare Query() default to a
-  # *stock* preset filter that silently returns 0 rows for crypto/futures
-  # scans, which would break coin/screener/futures tools. The Docker build uses
-  # `uv pip install --system .` (ignores uv.lock), so an open range would let a
-  # rebuild drift to 3.2.0 and break paid traffic. See futures_service._futures_query.
-  "tradingview-screener==3.0.0",
+  # tradingview-screener 3.0.0 is vendored in src/tradingview_screener (removed from PyPI, see VENDORED.md).
+  # These two are what it needs.
+  "pandas>=2,<3",
   "tradingview-ta>=3.3.0",
 ]
 
