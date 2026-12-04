@@ -1012,8 +1012,8 @@ source = { editable = "." }
 dependencies = [
     { name = "feedparser" },
     { name = "mcp", extra = ["cli"] },
+    { name = "pandas" },
     { name = "requests" },
-    { name = "tradingview-screener" },
     { name = "tradingview-ta" },
 ]
 
@@ -1026,26 +1026,13 @@ dev = [
 requires-dist = [
     { name = "feedparser", specifier = ">=6.0.12" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.12.0" },
+    { name = "pandas", specifier = ">=2,<3" },
     { name = "requests", specifier = ">=2.32" },
-    { name = "tradingview-screener", specifier = "==3.0.0" },
     { name = "tradingview-ta", specifier = ">=3.3.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.0.3" }]
-
-[[package]]
-name = "tradingview-screener"
-version = "3.0.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pandas" },
-    { name = "requests" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b9/f0/ffdc1b0b721d78e179176931f6368d361c8da40d7e934ded715a879d217b/tradingview_screener-3.0.0.tar.gz", hash = "sha256:4f55c8be2da7cf349af54dbad5dee777a80c397ec67a66e50feefc9fee3dbb76", size = 20120, upload-time = "2025-01-04T21:24:10.157Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9c/f4/f49626250505c8f281b128c1d50f9c380e2c7b21d78c15087245b5b172c5/tradingview_screener-3.0.0-py3-none-any.whl", hash = "sha256:771637deb32313c5f3f038e40e24bbe0efbb97dfa5d5c46b8ee63f30ed0a2ead", size = 19139, upload-time = "2025-01-04T21:24:08.871Z" },
-]
 
 [[package]]
 name = "tradingview-ta"

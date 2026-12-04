@@ -120,6 +120,15 @@ queryable: `signals.engine_version` (`decision_engine/gates-v1` vs `…gates-v1.
 `fallback=true` is passed explicitly. Fallback must only be used with the Ubuntu runtime stopped — the ledgers are
 separate, so a simultaneous run would fork the account.
 
+## Phone alerts (off by default)
+
+New paper fills are pushed through ntfy.sh within about 60 s. Setup: install the ntfy app, subscribe to a long random topic name, then on the host:
+
+    docker exec avdi-runtime sh -c 'echo <topic> > /data/case1/paper/runtime/ntfy_topic'
+    docker exec -w /app/lab avdi-runtime python -m paper.alerts   # test message
+
+Delete the file to turn alerts off. Anyone who knows the topic can read the messages; never commit it. Send failures are logged and retried.
+
 ## Known limits
 
 * Ad-hoc market closures are not predicted. Off-host backup relies on the ops workflow (needs owner-supplied secrets);
