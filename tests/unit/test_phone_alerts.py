@@ -9,6 +9,14 @@ for folder in ("src", "lab"):
 from paper import alerts
 
 
+@pytest.fixture(autouse=True)
+def _own_ledger(tmp_path):
+    original = alerts.db._DATA_DIR
+    alerts.db.reset_for_tests(str(tmp_path))
+    yield
+    alerts.db.reset_for_tests(original)
+
+
 def test_alerts_only_new_fills_and_retries_failures(monkeypatch):
     fills = [{"n": 5, "quantity": 2.0, "price": 39.3, "symbol": "CMG", "side": "SELL", "intent": "exit_target"}]
     monkeypatch.setattr(alerts, "topic", lambda: "t")
@@ -35,9 +43,8 @@ def test_off_without_topic(monkeypatch):
     assert alerts.notify_new_fills(state) == 0 and state == {}
 
 
-def test_queries_match_the_real_ledger_schema(monkeypatch, tmp_path):
+def test_queries_match_the_real_ledger_schema(monkeypatch):
     db = alerts.db
-    monkeypatch.setattr(db, "_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(alerts, "topic", lambda: "t")
     sent, state = [], {}
     monkeypatch.setattr(alerts, "send", sent.append)
