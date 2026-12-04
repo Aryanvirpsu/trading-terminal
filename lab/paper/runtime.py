@@ -632,6 +632,11 @@ class Runtime:
             events.append(f"tracker:{scope}")
         except Exception as e:
             self._err(f"tracker:{scope}", e)
+        try:                                  # phone alerts must never affect tracking
+            from . import alerts
+            alerts.notify_new_fills(self.state)
+        except Exception as e:
+            self._err("alerts", e)
 
     def _run_slot(self, d: dt.date, slot: Slot, sid: str, events: List[str]) -> None:
         self.state["done"][sid] = {"status": "started", "at": self.clock().isoformat(timespec="seconds")}
