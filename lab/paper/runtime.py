@@ -637,6 +637,14 @@ class Runtime:
             alerts.notify_new_fills(self.state)
         except Exception as e:
             self._err("alerts", e)
+        if scope == "all":
+            try:                              # CH-007 shadow options: own database, never affects the Champion
+                from . import ch007_options
+                res = ch007_options.step(self.clock())
+                if res["opened"] or res["closed"] or res["errors"]:
+                    log("ch007", **res)
+            except Exception as e:
+                self._err("ch007", e)
 
     def _run_slot(self, d: dt.date, slot: Slot, sid: str, events: List[str]) -> None:
         self.state["done"][sid] = {"status": "started", "at": self.clock().isoformat(timespec="seconds")}
