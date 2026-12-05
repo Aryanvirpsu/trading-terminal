@@ -50,13 +50,15 @@ def provider_health() -> Dict[str, Any]:
 
 
 def quote_for(symbol: str) -> Optional[Quote]:
-    """Build an execution quote from the primary providers (Yahoo/Finnhub consensus)
-    plus today's bar for range-dependent fills. Never invents a price."""
+    """Build an execution quote from the primary providers (Yahoo/Finnhub consensus,
+    never TradingView) plus today's bar for range-dependent fills. Never invents a price."""
     import math
     price = source_ts = provider = None
     try:
         import providers as P
-        pc = P.price_consensus(symbol)
+        # No TradingView in trade prices: it can serve a cache hours old, which
+        # _tv_price stamps "now", so it would win over the live primaries.
+        pc = P.price_consensus(symbol, with_tv=False)
         price, provider = pc.get("value"), pc.get("provider")
         source_ts = pc.get("source_timestamp")
     except Exception:
