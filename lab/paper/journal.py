@@ -68,6 +68,8 @@ def record_signal(result: Dict[str, Any], *, strategy: str, sector: Optional[str
     db.audit("signal", sid, "recorded",
              {"symbol": symbol, "action": result.get("decision"), "strategy": strategy,
               "failed_gates": result.get("failed_gates")})
+    if result.get("level_inputs"):
+        db.audit("signal", sid, "level_inputs", result["level_inputs"])
     return sid
 
 

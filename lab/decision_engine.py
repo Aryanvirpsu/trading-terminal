@@ -713,6 +713,10 @@ def evaluate(symbol: str, exchange: str = "NASDAQ", direction: str = "LONG",
     result = {
         "symbol": symbol, "instrument": "STOCK(+option overlay)" if opt else "STOCK",
         "direction": direction, "price": round(price, 2), "decision": decision,
+        # Record only: what stop and target were calculated from, exactly as seen. Nothing reads it to decide.
+        "level_inputs": {"price": price, "atr": atr, "atr_is_fallback": not (a.get("atr") or {}).get("value"),
+                         "stop_rule": "price - sign * 1.5 * atr", "target_rule": "price + sign * 3 * atr",
+                         "source": a_source, "last_bar_at": a.get("as_of"), "analysis": a},
         "entry_range": [round(price * 0.997, 2), round(price * 1.003, 2)],
         "target": t1, "stop": stop,
         "max_loss_usd": total_planned_loss, "max_loss_breakdown": max_loss_breakdown,
