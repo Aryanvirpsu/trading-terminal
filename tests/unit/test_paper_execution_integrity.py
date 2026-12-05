@@ -74,14 +74,14 @@ def history(bar_date="2020-01-02T00:00:00-05:00"):
 
 
 def test_history_close_cannot_be_relabelled_as_a_live_quote(monkeypatch):
-    monkeypatch.setattr(providers, "price_consensus", lambda s: {"value": None})
+    monkeypatch.setattr(providers, "price_consensus", lambda s, **kw: {"value": None})
     monkeypatch.setattr(research, "price_history", lambda *a: history())
     assert workflow.quote_for("BAC") is None
 
 
 @pytest.mark.parametrize("timestamp", [None, 0, float("nan"), float("inf"), "invalid"])
 def test_quote_without_valid_source_time_is_unavailable(monkeypatch, timestamp):
-    monkeypatch.setattr(providers, "price_consensus", lambda s: {
+    monkeypatch.setattr(providers, "price_consensus", lambda s, **kw: {
         "value": 40, "provider": "yahoo", "source_timestamp": timestamp})
     monkeypatch.setattr(research, "price_history", lambda *a: history())
     assert workflow.quote_for("BAC") is None
@@ -89,7 +89,7 @@ def test_quote_without_valid_source_time_is_unavailable(monkeypatch, timestamp):
 
 def test_old_bar_cannot_trigger_an_exit_on_a_fresh_quote(monkeypatch):
     ts = time.time()
-    monkeypatch.setattr(providers, "price_consensus", lambda s: {
+    monkeypatch.setattr(providers, "price_consensus", lambda s, **kw: {
         "value": 40, "provider": "yahoo", "source_timestamp": ts})
     monkeypatch.setattr(research, "price_history", lambda *a: history())
     q = workflow.quote_for("BAC")
@@ -100,7 +100,7 @@ def test_old_bar_cannot_trigger_an_exit_on_a_fresh_quote(monkeypatch):
 def test_current_session_bar_is_preserved(monkeypatch):
     ts = time.time()
     day = dt.datetime.fromtimestamp(ts, dt.timezone.utc).date().isoformat()
-    monkeypatch.setattr(providers, "price_consensus", lambda s: {
+    monkeypatch.setattr(providers, "price_consensus", lambda s, **kw: {
         "value": 40, "provider": "yahoo", "source_timestamp": ts})
     monkeypatch.setattr(research, "price_history", lambda *a: history(day + "T00:00:00-04:00"))
     q = workflow.quote_for("BAC")
@@ -141,3 +141,18 @@ def test_bridge_passes_raw_cash_so_reserve_is_netted_once(monkeypatch):
     st = risk.account_state()
     assert seen["buying_power"] == st["available_cash"]          # raw, not net of reserve
     assert seen["fill_price"] == pytest.approx(broker._expected_fill_price(decision(), q))
+
+
+def test_cached_tradingview_price_never_becomes_a_trade_quote(monkeypatch):
+    """TradingView can return an hours-old cache that is stamped "now" and would
+    otherwise beat the primaries as the freshest reading."""
+    import providers
+    monkeypatch.setenv("TRADINGVIEW_ENABLED", "true")
+    monkeypatch.setattr(providers, "_finnhub_price",
+                        lambda s: providers.Reading("finnhub", None, ok=False))
+    monkeypatch.setattr(providers, "_yahoo_price",
+                        lambda s: providers.Reading("yahoo", 128.2, source_ts=time.time() - 1))
+    monkeypatch.setattr(providers, "_tv_price",
+                        lambda s, e="NASDAQ": providers.Reading("tradingview", 124.9, source_ts=time.time()))
+    q = workflow.quote_for("WMT")
+    assert (q.provider, q.last) == ("yahoo", 128.2)
