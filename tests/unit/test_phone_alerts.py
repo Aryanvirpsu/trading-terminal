@@ -58,3 +58,11 @@ def test_queries_match_the_real_ledger_schema(monkeypatch):
     c.commit()
     assert alerts.notify_new_fills(state) == 1
     assert sent == ["PAPER BOUGHT: APD 0.5 @ $320.17 | stop $309.41, target $340.73"]
+
+
+def test_startup_sets_the_baseline_so_first_pass_fills_are_sent(monkeypatch, tmp_path):
+    from paper import runtime
+    monkeypatch.setattr(alerts, "topic", lambda: "t")
+    r = runtime.Runtime(state_path=str(tmp_path / "state.json"))
+    r.startup()
+    assert r.state["alert_rowid"] == 0
