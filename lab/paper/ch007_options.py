@@ -77,6 +77,7 @@ def hit(price: float, stop: float, target: float) -> Optional[str]:
 def step(now: Optional[dt.datetime] = None) -> Dict[str, int]:
     now = now or dt.datetime.now(dt.timezone.utc)
     out = {"opened": 0, "closed": 0, "errors": 0}
+    _con().close()                                   # exists from the first pass, so backups include it
     session = cal.session(now.astimezone(cal.ET).date())
     if not session or not session[0] <= now < session[1]:
         return out

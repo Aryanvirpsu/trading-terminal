@@ -341,6 +341,10 @@ def backup_now(reason: str = "manual") -> Dict[str, Any]:
     srcs = [os.path.join(db._DATA_DIR, f) for f in os.listdir(db._DATA_DIR) if f.endswith(".db")]
     if os.path.exists(shadow_log.path()):
         srcs.append(shadow_log.path())
+    # After the shadow log on purpose: the mirror takes the first shadow__ file as the shadow evidence DB.
+    ch007 = os.path.join(db._DATA_DIR, "shadow", "ch007_options.db")
+    if os.path.exists(ch007):
+        srcs.append(ch007)
     for src in srcs:
         out = os.path.join(dest, os.path.relpath(src, db._DATA_DIR).replace(os.sep, "__"))
         s = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
