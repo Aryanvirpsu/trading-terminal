@@ -555,6 +555,11 @@ class Runtime:
         except Exception as e:
             self._err("startup", e)
             info["error"] = str(e)[:160]
+        try:                                  # mark the alert starting point now, so first-pass fills are pushed
+            from . import alerts
+            alerts.notify_new_fills(self.state)
+        except Exception as e:
+            self._err("alerts", e)
         self.state["restore_ok"] = info["restore_ok"]
         self.state["started_at"] = self.clock().isoformat(timespec="seconds")
         self.state["startup"] = info
