@@ -152,10 +152,13 @@ def evaluate_canonical(result: Dict[str, Any], *, symbol: str, direction: str,
     from tradingview_mcp.core.services import strategy_service as ss
     opt = None
     if entry is not None:
+        seen: list = []
         try:
-            opt = ss._pick_option_idea(symbol, round(entry, 2), st["equity"], direction)
+            opt = ss._pick_option_idea(symbol, round(entry, 2), st["equity"], direction, seen=seen)
         except Exception:
             opt = None
+        from . import shadow_log
+        shadow_log.log_option_chain(symbol, entry, direction, seen, opt)      # telemetry only
 
     canon_quality: Optional[ContractQualityResult] = None
     canon_option_fit: Optional[AccountFitResult] = None

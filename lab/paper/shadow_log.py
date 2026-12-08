@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS shadow_ch001_quarantine (
     source_table TEXT NOT NULL, row_json TEXT NOT NULL, reason TEXT NOT NULL, quarantined_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS shadow_maintenance_log (
     at TEXT NOT NULL, action TEXT NOT NULL, detail_json TEXT);
+CREATE TABLE IF NOT EXISTS shadow_option_chain (
+    received_at TEXT NOT NULL, session_date TEXT, symbol TEXT NOT NULL, underlying REAL, option_type TEXT,
+    expiry TEXT, dte INTEGER, strike REAL, bid REAL, ask REAL, last REAL, volume REAL, open_interest REAL,
+    iv REAL, quote_timestamp TEXT, picked INTEGER);
 CREATE TABLE IF NOT EXISTS shadow_quotes (
     quote_id INTEGER PRIMARY KEY AUTOINCREMENT, received_at TEXT NOT NULL, session_date TEXT,
     symbol TEXT NOT NULL, context TEXT, cycle_id TEXT, ok INTEGER NOT NULL,
@@ -101,7 +105,7 @@ CREATE TABLE IF NOT EXISTS shadow_ch001_results (
 """
 _APPEND_ONLY = ("shadow_cycles", "shadow_events", "shadow_candidates", "shadow_picks", "shadow_bars_d",
                 "shadow_bars_5m", "shadow_ch001_obs", "shadow_ch001_results", "shadow_evidence_boundary",
-                "shadow_ch001_quarantine", "shadow_maintenance_log", "shadow_quotes")
+                "shadow_ch001_quarantine", "shadow_maintenance_log", "shadow_quotes", "shadow_option_chain")
 
 
 def path() -> str:
@@ -175,6 +179,32 @@ def log_quote(symbol: str, quote: Any, context: str, cycle_id: Optional[str] = N
         st["last_error"] = f"{type(e).__name__}: {e}"[:160]
         if st["consecutive"] >= _QUOTE_COOLDOWN_AFTER:
             st["skip_until"] = time.monotonic() + _QUOTE_COOLDOWN_S
+        return False
+
+
+def log_option_chain(symbol: str, underlying: float, direction: str, contracts: list,
+                     picked: Optional[Dict[str, Any]]) -> bool:
+    """Every near-money contract the option picker looked at, and which one it kept. Telemetry only: reads nothing
+    back, never raises, and never waits more than _QUOTE_BUSY_S on a locked DB."""
+    if not contracts:
+        return False
+    try:
+        now = dt.datetime.now(dt.timezone.utc)
+        day = now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+        side = "CALL" if direction == "LONG" else "PUT"
+        key = (picked or {}).get("expiry"), (picked or {}).get("strike")
+        rows = [(now.isoformat(), day, symbol, _f(underlying), side, c.get("expiry"), c.get("dte"),
+                 _f(c.get("strike")), _f(c.get("bid")), _f(c.get("ask")), _f(c.get("last_price")),
+                 _f(c.get("volume")), _f(c.get("open_interest")), _f(c.get("implied_volatility")),
+                 c.get("quote_timestamp"), int((c.get("expiry"), c.get("strike")) == key)) for c in contracts]
+        conn = _connect(_QUOTE_BUSY_S)
+        try:
+            conn.executemany(f"INSERT INTO shadow_option_chain VALUES ({','.join('?' * 16)})", rows)
+            conn.commit()
+        finally:
+            conn.close()
+        return True
+    except Exception:
         return False
 
 
