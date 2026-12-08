@@ -445,7 +445,8 @@ def _premium_of(c: Dict[str, Any]) -> Optional[float]:
     return p
 
 
-def _pick_option_idea(symbol: str, entry: float, balance: float, direction: str = "LONG") -> Optional[Dict[str, Any]]:
+def _pick_option_idea(symbol: str, entry: float, balance: float, direction: str = "LONG",
+                      seen: Optional[list] = None) -> Optional[Dict[str, Any]]:
     """Find the best AFFORDABLE option (CALL or PUT) for this name that fits the account.
 
     Rather than picking one fixed strike and giving up if it's too expensive,
@@ -453,7 +454,10 @@ def _pick_option_idea(symbol: str, entry: float, balance: float, direction: str 
     CALL that (a) fits the capital cap, (b) isn't a junk-premium lottery ticket
     (>= $0.10), and (c) has real liquidity (OI or volume >= 50). Scans several
     near expiries (7-60 DTE) until one yields a fitting contract. Returns None if
-    nothing usable exists (then the caller keeps it stock-only)."""
+    nothing usable exists (then the caller keeps it stock-only).
+
+    `seen`, if given, collects every near-money contract looked at (record-keeping
+    only; it never changes the pick)."""
     chain = get_options_chain(symbol)
     if "error" in chain:
         return None
@@ -500,6 +504,8 @@ def _pick_option_idea(symbol: str, entry: float, balance: float, direction: str 
             otm = (strike - entry) / entry if direction == "LONG" else (entry - strike) / entry
             if otm > MAX_OPTION_OTM_PCT:
                 continue
+            if seen is not None:
+                seen.append({**c, "expiry": chosen_expiry, "dte": dte})
             premium = _premium_of(c)
             if not premium or premium < 0.10:
                 continue                  # skip junk-premium lottery tickets
