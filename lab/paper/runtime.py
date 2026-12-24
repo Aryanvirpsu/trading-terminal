@@ -31,6 +31,7 @@ import shutil
 import signal
 import sqlite3
 import sys
+import threading
 import time
 import traceback
 from typing import Any, Callable, Dict, List, Optional
@@ -281,6 +282,13 @@ class PaperActions:
             out["report_error"] = str(e)[:160]
         out["shadow_bars"] = shadow_log.update_bars(d.isoformat(), intraday_every_min=1)
         out["ch001"] = shadow_log.evaluate_ch001()
+        try:                                         # research report; in the backup, never affects trading
+            from edge import registry
+            if d.isoformat() >= registry.FORWARD_START:
+                from edge import report as research_report
+                out["research_report"] = research_report.write()
+        except Exception as e:
+            out["research_report_error"] = str(e)[:160]
         try:
             out["backup"] = backup_now("close")
         except Exception as e:                       # a backup failure must never interrupt paper trading
@@ -346,6 +354,9 @@ def backup_now(reason: str = "manual") -> Dict[str, Any]:
         option_test = os.path.join(db._DATA_DIR, "shadow", name)
         if os.path.exists(option_test):
             srcs.append(option_test)
+    research = os.path.join(db._DATA_DIR, "research", "research.db")    # recorded option quote paths
+    if os.path.exists(research):
+        srcs.append(research)
     for src in srcs:
         out = os.path.join(dest, os.path.relpath(src, db._DATA_DIR).replace(os.sep, "__"))
         s = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
@@ -662,6 +673,24 @@ class Runtime:
                     log("ch008", **res)
             except Exception as e:
                 self._err("ch008", e)
+            self._record_option_quotes()
+
+    def _record_option_quotes(self) -> None:
+        """Research quote recorder, on its own thread so a slow chain request can never delay stop management."""
+        if getattr(self, "_recorder", None) is not None and self._recorder.is_alive():
+            return
+        now = self.clock()
+
+        def run():
+            try:
+                from edge import recorder
+                res = recorder.step(now)
+                if res["requested"]:
+                    log("recorder", **res)
+            except Exception as e:
+                self._err("recorder", e)
+        self._recorder = threading.Thread(target=run, name="quote-recorder", daemon=True)
+        self._recorder.start()
 
     def _run_slot(self, d: dt.date, slot: Slot, sid: str, events: List[str]) -> None:
         self.state["done"][sid] = {"status": "started", "at": self.clock().isoformat(timespec="seconds")}

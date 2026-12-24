@@ -62,6 +62,16 @@ lab/data_quality.py
 lab/debit_spreads.py
 lab/decision_engine.py
 lab/edgar.py
+lab/edge/__init__.py
+lab/edge/data.py
+lab/edge/options_math.py
+lab/edge/options_research.py
+lab/edge/recorder.py
+lab/edge/registry.py
+lab/edge/replay.py
+lab/edge/report.py
+lab/edge/signals.py
+lab/edge/stats.py
 lab/fallback_ta.py
 lab/finbert_service.py
 lab/finnhub_data.py
