@@ -342,9 +342,10 @@ def backup_now(reason: str = "manual") -> Dict[str, Any]:
     if os.path.exists(shadow_log.path()):
         srcs.append(shadow_log.path())
     # After the shadow log on purpose: the mirror takes the first shadow__ file as the shadow evidence DB.
-    ch007 = os.path.join(db._DATA_DIR, "shadow", "ch007_options.db")
-    if os.path.exists(ch007):
-        srcs.append(ch007)
+    for name in ("ch007_options.db", "ch008_options.db"):
+        option_test = os.path.join(db._DATA_DIR, "shadow", name)
+        if os.path.exists(option_test):
+            srcs.append(option_test)
     for src in srcs:
         out = os.path.join(dest, os.path.relpath(src, db._DATA_DIR).replace(os.sep, "__"))
         s = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
@@ -654,6 +655,13 @@ class Runtime:
                     log("ch007", **res)
             except Exception as e:
                 self._err("ch007", e)
+            try:                              # CH-008: CH-007 rules, any passing contract; own database
+                from . import ch008_options
+                res = ch008_options.step(self.clock())
+                if res["opened"] or res["closed"] or res["errors"]:
+                    log("ch008", **res)
+            except Exception as e:
+                self._err("ch008", e)
 
     def _run_slot(self, d: dt.date, slot: Slot, sid: str, events: List[str]) -> None:
         self.state["done"][sid] = {"status": "started", "at": self.clock().isoformat(timespec="seconds")}

@@ -21,10 +21,10 @@ FEE = 0.05                      # per contract per side
 ENTRY_WINDOW_S = 900
 
 
-def _con() -> sqlite3.Connection:
+def _con(name: str = "ch007_options.db") -> sqlite3.Connection:
     d = os.path.join(db._DATA_DIR, "shadow")
     os.makedirs(d, exist_ok=True)
-    c = sqlite3.connect(os.path.join(d, "ch007_options.db"), timeout=5)
+    c = sqlite3.connect(os.path.join(d, name), timeout=5)
     c.row_factory = sqlite3.Row
     c.execute("""CREATE TABLE IF NOT EXISTS trades (
         shadow_id TEXT PRIMARY KEY, symbol TEXT, expiry TEXT, strike REAL, option_type TEXT,
@@ -74,14 +74,23 @@ def hit(price: float, stop: float, target: float) -> Optional[str]:
     return None
 
 
-def step(now: Optional[dt.datetime] = None) -> Dict[str, int]:
+def _logged(today: str) -> List[Any]:
+    return db.query("SELECT shadow_id, symbol, expiry, strike, option_type, stock_stop, stock_target, "
+                    "ev_after_costs, created_at, session_date FROM options_shadow WHERE quality_eligible=1 "
+                    "AND max_loss<=? AND session_date>=? AND session_date=? ORDER BY created_at DESC",
+                    (MAX_COST, START, today))
+
+
+def step(now: Optional[dt.datetime] = None, name: str = "ch007_options.db",
+         candidates=_logged) -> Dict[str, int]:
+    """`name` and `candidates` let another challenger share the entry and exit rules with its own database."""
     now = now or dt.datetime.now(dt.timezone.utc)
     out = {"opened": 0, "closed": 0, "errors": 0}
-    _con().close()                                   # exists from the first pass, so backups include it
+    _con(name).close()                               # exists from the first pass, so backups include it
     session = cal.session(now.astimezone(cal.ET).date())
     if not session or not session[0] <= now < session[1]:
         return out
-    with closing(_con()) as c:
+    with closing(_con(name)) as c:
         for t in c.execute("SELECT * FROM trades WHERE closed_at IS NULL").fetchall():
             try:
                 price = stock_price(t["symbol"])
@@ -99,11 +108,7 @@ def step(now: Optional[dt.datetime] = None) -> Dict[str, int]:
                 out["closed"] += 1
             except Exception:
                 out["errors"] += 1
-        rows = db.query("SELECT shadow_id, symbol, expiry, strike, option_type, stock_stop, stock_target, "
-                        "ev_after_costs, created_at, session_date FROM options_shadow WHERE quality_eligible=1 "
-                        "AND max_loss<=? AND session_date>=? AND session_date=? ORDER BY created_at DESC",
-                        (MAX_COST, START, now.astimezone(cal.ET).date().isoformat()))
-        for r in rows:
+        for r in candidates(now.astimezone(cal.ET).date().isoformat()):
             try:
                 age = (now - dt.datetime.fromisoformat(r["created_at"])).total_seconds()
                 if not 0 <= age <= ENTRY_WINDOW_S or not (r["stock_stop"] and r["stock_target"]):
@@ -148,14 +153,19 @@ def _stats(ts: List[sqlite3.Row]) -> Dict[str, Any]:
             "worst_trade": min((t["pnl"] for t in done), default=None), "peak_premium_tied_up": round(peak, 2)}
 
 
-def report() -> Dict[str, Any]:
-    """Per ISO week of entry."""
-    with closing(_con()) as c:
+def _by_week(name: str = "ch007_options.db") -> Dict[str, list]:
+    with closing(_con(name)) as c:
         ts = c.execute("SELECT * FROM trades ORDER BY opened_at").fetchall()
     weeks: Dict[str, list] = {}
     for t in ts:
         y, w, _ = dt.datetime.fromisoformat(t["opened_at"]).astimezone(cal.ET).isocalendar()
         weeks.setdefault(f"{y}-W{w:02d}", []).append(t)
+    return weeks
+
+
+def report() -> Dict[str, Any]:
+    """Per ISO week of entry."""
+    weeks = _by_week()
     return {k: {**_stats(v), "ev_positive": _stats([t for t in v if (t["ev"] or 0) > 0]),
                 "ev_not_positive": _stats([t for t in v if (t["ev"] or 0) <= 0])} for k, v in weeks.items()}
 
