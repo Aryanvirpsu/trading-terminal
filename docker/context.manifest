@@ -78,6 +78,7 @@ lab/paper/alerts.py
 lab/paper/broker.py
 lab/paper/canonical_bridge.py
 lab/paper/ch007_options.py
+lab/paper/ch008_options.py
 lab/paper/config.py
 lab/paper/db.py
 lab/paper/fills.py
