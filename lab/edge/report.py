@@ -97,6 +97,7 @@ def answers(r: Dict[str, Any]) -> Dict[str, List[str]]:
     why.append(f"Stock paper: {len(stops)} of {len(a['closed_7d'])} closes in 7 days were stop-outs.")
     direction = [f"{action}: 5 days later minus SPY, {_ci(sig[action]['5d_vs_spy'])} (percent)."
                  for action in ("TRADEABLE", "MONITOR", "REJECT")]
+    direction.append(f"TRADEABLE minus its own sector fund, 5 days: {_ci(sig['TRADEABLE']['5d_vs_sector'])} (percent).")
     significant = []
     for k, v in opts.items():
         significant.append(f"{k}: {v['gate']['status']} ({v['gate']['forward_n']} forward observations).")
