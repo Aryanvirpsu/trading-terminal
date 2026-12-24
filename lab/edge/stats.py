@@ -73,7 +73,7 @@ def gate_status(forward: Sequence[Tuple[str, float]], variants: int = 1, pessimi
     by: Dict[str, List[float]] = {}
     for k, v in regimes:
         by.setdefault(k, []).append(v)
-    g = {"A": bool(integrity)}
+    g = {"A": bool(integrity) and n > 0}          # nothing to certify without observations
     g["B"] = g["A"] and n > 0 and s["mean"] > 0
     g["C"] = g["B"] and n >= max(MIN_FORWARD_N, s.get("needed_n") or 0) and s["weeks"] >= MIN_FORWARD_WEEKS
     g["D"] = g["C"] and bool(ci) and ci[0] > 0

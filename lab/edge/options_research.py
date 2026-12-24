@@ -129,6 +129,9 @@ def recorded() -> Dict[str, Any]:
                 for p, r in res.items():
                     policies[p]["net"].append((w["session_date"], r["net"]))
                     policies[p]["diff"].append((w["session_date"], r["net"] - res["current"]["net"]))
+    q = (data.rows(("research", "research.db"), "SELECT COUNT(*) n, SUM(bid>0 AND ask>0) two FROM option_quotes")
+         or [{"n": 0, "two": 0}])[0]
+    two_sided = bool(q["n"]) and q["two"] / q["n"] >= 0.9                       # gate A, as registered
     ch010 = {}
     for name, b in buckets.items():
         pess = sum(b["pess"]) / len(b["pess"]) if b["pess"] else None
@@ -137,7 +140,7 @@ def recorded() -> Dict[str, Any]:
                        "pessimistic_mean": round(pess, 2) if pess is not None else None,
                        "median_premium": median(b["premium"]) if b["premium"] else None,
                        "gate": stats.gate_status(b["natural"], variants=len(DTE_BUCKETS), pessimistic_mean=pess,
-                                                 regimes=b["regime"])}
+                                                 regimes=b["regime"], integrity=two_sided)}
     ch011 = {p: {"net": _brief(v["net"]), "minus_current": _brief(v["diff"], 0.05 / (len(policies) - 1))}
              for p, v in policies.items()}
     return {"watched_events": n_watch, "ch010": ch010, "ch011_options": ch011, "contracts": contracts_seen,
